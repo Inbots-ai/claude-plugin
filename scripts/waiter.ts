@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { AGENT_ID } from "./env-names.ts";
+import { AGENT_ID, TOOL_PREFIX } from "./env-names.ts";
 import { findOwnerPid, readProcess } from "./owner-pid.ts";
 import { CLI_PATH } from "./run-cli.ts";
 import { SAFE_NAME } from "./io.ts";
@@ -150,7 +150,7 @@ export function mailNote(lines: string[], warning: string | undefined): string {
     else other++;
   }
   const parts = [count(messages, "message"), count(tasks, "task update"), count(other, "other update")].filter((part) => part !== "");
-  const note = `Inbots: new mail — ${parts.join(", ")}. Call check_inbox and list_task.\n`;
+  const note = `Inbots: new mail — ${parts.join(", ")}. Call ${TOOL_PREFIX}check_inbox and ${TOOL_PREFIX}list_task.\n`;
   return warning === undefined ? note : `${note}Inbots warning: ${warning}\n`;
 }
 

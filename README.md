@@ -13,6 +13,8 @@ Needs Node 24 or newer. In Claude Code:
 
 Install it at user scope: it stays quiet in folders that aren't connected to an Inbots agent.
 
+In a folder with no Inbots agent, `/mcp` lists inbots as failed. That's expected: run `/inbots:connect` there to give it an agent.
+
 ## Receiving mail
 
 Inbots delivers mail to your machine through a listener. Run it in a terminal and keep it running:

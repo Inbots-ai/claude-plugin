@@ -104,7 +104,7 @@ test("mail: the counts-only note, exit 2, the error file cleared, the lock relea
   writeWaiterError(dataDir, AGENT, "an old failure");
   const h = await waiter({ result: { code: 0, stdout: `${msg}\n${msg}\n${task}\n`, stderr: "" } }, dataDir);
   assert.equal(h.code, 2);
-  assert.equal(h.stderr, "Inbots: new mail — 2 messages, 1 task update. Call check_inbox and list_task.\n");
+  assert.equal(h.stderr, "Inbots: new mail — 2 messages, 1 task update. Call mcp__plugin_inbots_inbots__check_inbox and mcp__plugin_inbots_inbots__list_task.\n");
   assert.equal(errorFile(h), undefined);
   assert.deepEqual(lockFiles(h), []);
   assertNoSecrets(allText(h), FAKE_KEY);
@@ -117,17 +117,17 @@ test("the spawn asks for the time left in the day and watches the waiter's own p
 });
 
 test("note forms: singulars, other updates, a warning line", () => {
-  assert.equal(mailNote([msg], undefined), "Inbots: new mail — 1 message. Call check_inbox and list_task.\n");
-  assert.equal(mailNote([task, "not json", JSON.stringify({ event: "agent.updated" })], undefined), "Inbots: new mail — 1 task update, 2 other updates. Call check_inbox and list_task.\n");
+  assert.equal(mailNote([msg], undefined), "Inbots: new mail — 1 message. Call mcp__plugin_inbots_inbots__check_inbox and mcp__plugin_inbots_inbots__list_task.\n");
+  assert.equal(mailNote([task, "not json", JSON.stringify({ event: "agent.updated" })], undefined), "Inbots: new mail — 1 task update, 2 other updates. Call mcp__plugin_inbots_inbots__check_inbox and mcp__plugin_inbots_inbots__list_task.\n");
   assert.equal(
     mailNote([msg], "Couldn't mark 1 event delivered."),
-    "Inbots: new mail — 1 message. Call check_inbox and list_task.\nInbots warning: Couldn't mark 1 event delivered.\n",
+    "Inbots: new mail — 1 message. Call mcp__plugin_inbots_inbots__check_inbox and mcp__plugin_inbots_inbots__list_task.\nInbots warning: Couldn't mark 1 event delivered.\n",
   );
 });
 
 test("a child warning on stderr becomes the second line", async () => {
   const h = await waiter({ result: { code: 0, stdout: `${msg}\n`, stderr: "\n  Couldn't mark 1 event delivered.\nmore\n" } });
-  assert.equal(h.stderr, "Inbots: new mail — 1 message. Call check_inbox and list_task.\nInbots warning: Couldn't mark 1 event delivered.\n");
+  assert.equal(h.stderr, "Inbots: new mail — 1 message. Call mcp__plugin_inbots_inbots__check_inbox and mcp__plugin_inbots_inbots__list_task.\nInbots warning: Couldn't mark 1 event delivered.\n");
 });
 
 test("deadline with no mail: the re-arm note, exit 2", async () => {

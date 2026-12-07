@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { TOOL_PREFIX } from "../scripts/env-names.ts";
 
 const json = (path: string) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 const marketplace = json(".claude-plugin/marketplace.json");
@@ -20,12 +21,19 @@ test("plugin.json's version is semver", () => {
   assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
 });
 
-test(".mcp.json points at the production MCP server and sends the folder's agent key", () => {
+// The query string is load-bearing: Claude Code hides a plugin MCP server whose URL equals a claude.ai
+// connector's URL, and hides the connector too (F2). Don't drop it.
+test(".mcp.json points at the production MCP server, with its own URL, and sends the folder's agent key", () => {
   assert.deepEqual(mcp.mcpServers.inbots, {
     type: "http",
-    url: "https://mcp.inbots.co/",
+    url: "https://mcp.inbots.co/?client=claude-plugin",
     headers: { Authorization: "Bearer ${INBOTS_AGENT_KEY}" },
   });
+});
+
+test("TOOL_PREFIX is Claude Code's name for this plugin's MCP tools", () => {
+  assert.deepEqual(Object.keys(mcp.mcpServers), ["inbots"]);
+  assert.equal(TOOL_PREFIX, `mcp__plugin_${plugin.name}_inbots__`);
 });
 
 // Claude Code installs a plugin's packages only when every one is pinned exactly in a v2/v3 lockfile
