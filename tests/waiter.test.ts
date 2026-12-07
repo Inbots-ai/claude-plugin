@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { readWaiterError } from "../scripts/waiter-errors.ts";
 import { acquireLock, readLock } from "../scripts/waiter-lock.ts";
-import { DAY_S, MARGIN_S, mailNote, REARM_NOTE, run, type WaitResult, type WaiterDeps } from "../scripts/waiter.ts";
+import { DAY_S, errorCause, MARGIN_S, mailNote, REARM_NOTE, run, type WaitResult, type WaiterDeps } from "../scripts/waiter.ts";
 import { assertNoSecrets } from "./support/assert-no-secrets.ts";
 import { FAKE_KEY } from "./support/fake-cli.ts";
 
@@ -149,10 +149,10 @@ test("the CLI fails silently: the exit code is the headline", async () => {
 });
 
 test("the spawn fails: the error file, exit 0", async () => {
-  const error = Object.assign(new Error("spawn node ENOENT"), { code: "ENOENT" });
+  const error = Object.assign(new Error("spawn node ENOENT"), { code: "ENOENT", syscall: "spawn node", path: "node" });
   const h = await waiter({ result: error });
   assert.deepEqual({ code: h.code, stderr: h.stderr }, { code: 0, stderr: "" });
-  assert.equal(errorFile(h)?.headline, "the mail waiter failed: ENOENT");
+  assert.equal(errorFile(h)?.headline, "couldn't start node (ENOENT)");
   assert.deepEqual(lockFiles(h), []);
 });
 
@@ -227,4 +227,12 @@ test("other process: our owner dies while queued, exit 0", async () => {
   const h = await waiter({ alive: (pid, sleeps) => pid !== OWNER || sleeps < 1 }, dataDir);
   assert.deepEqual({ code: h.code, spawned: h.spawned.length }, { code: 0, spawned: 0 });
   assert.deepEqual(lockFiles(h), [`${AGENT}.lock`]); // only the other session's lock is left
+});
+
+test("errorCause: just the cause, never \"the mail waiter failed\" again", () => {
+  const fsError = Object.assign(new Error("EACCES: permission denied, open '/d/locks/a.lock'"), { code: "EACCES", syscall: "open", path: "/d/locks/a.lock" });
+  assert.equal(errorCause(fsError), "EACCES on /d/locks/a.lock");
+  assert.equal(errorCause(Object.assign(new Error("x"), { code: "EMFILE" })), "EMFILE");
+  assert.equal(errorCause(new Error("something odd")), "something odd");
+  assert.equal(errorCause("thrown string"), "thrown string");
 });

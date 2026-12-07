@@ -127,7 +127,7 @@ export async function run(d: WaiterDeps): Promise<number> {
     return 2;
   } catch (error) {
     try {
-      writeWaiterError(dataDir, agentId, `the mail waiter failed: ${(error as NodeJS.ErrnoException).code ?? (error as Error).message}`);
+      writeWaiterError(dataDir, agentId, errorCause(error));
     } catch {
       // Nowhere left to report it, and an error must never wake the session.
     }
@@ -216,4 +216,12 @@ export async function main(): Promise<void> {
   });
   // Exit once stderr is flushed: the owner check's timer would otherwise keep the process up to 5 s longer.
   process.stderr.write("", () => process.exit(code));
+}
+
+// Just the cause: the note and /inbots:status already say "the mail waiter failed".
+export function errorCause(error: unknown): string {
+  const { code, path, syscall, message } = (error ?? {}) as NodeJS.ErrnoException;
+  if (!code) return message ?? String(error);
+  if (syscall?.startsWith("spawn")) return `couldn't start ${path ?? "the CLI"} (${code})`;
+  return path ? `${code} on ${path}` : code;
 }
