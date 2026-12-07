@@ -1,4 +1,4 @@
-// Picks the flow for `inbots-claude <flow> …`. Old syntax and a single import that is itself old syntax, so an
+// Picks the flow for `main.mjs <flow> …`. Old syntax and a single import that is itself old syntax, so an
 // older Node can still print why it can't run; the .ts flows load only after the version check.
 import { requireNode } from "./node-version.mjs";
 
@@ -9,10 +9,10 @@ var FLOWS = {
   workspaces: "lookup",
   agents: "lookup",
 };
-var USAGE = "Usage: inbots-claude connect | create | disconnect | workspaces | agents";
+var USAGE = "Usage: main.mjs connect | create | disconnect | workspaces | agents";
 
 /**
- * Drops only Node's type-stripping ExperimentalWarning (Node 24.0–24.12), which `bin/` runs can't silence with
+ * Drops only Node's type-stripping ExperimentalWarning (Node 24.0–24.12), which the commands' runs don't silence with
  * a flag. Every other warning is printed as usual.
  * @param {Error} warning
  * @returns {boolean}

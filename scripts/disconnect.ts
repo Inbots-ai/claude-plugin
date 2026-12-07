@@ -1,10 +1,10 @@
-// inbots-claude disconnect: removes this folder's agent key and id (and our tool rules). Nothing changes on Inbots.
+// main.mjs disconnect: removes this folder's agent key and id (and our tool rules). Nothing changes on Inbots.
 import { save } from "./connect.ts";
 import { parseFlags, type Io } from "./io.ts";
 import { SettingsUnreadable, agentIdIn, clearAgent, readSettings } from "./settings-file.ts";
 
 export async function main(args: string[], io: Io): Promise<number> {
-  if (!parseFlags(args, {}, [], "Usage: inbots-claude disconnect", io)) return 2;
+  if (!parseFlags(args, {}, [], "Usage: main.mjs disconnect", io)) return 2;
   let settings;
   try {
     settings = readSettings(io.cwd);

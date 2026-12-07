@@ -56,7 +56,7 @@ test("bad or missing flags → usage and 2", async () => {
   for (const args of [[], ["--agent", "../x"], ["--agent", "ag_1", "--bogus"]]) {
     const result = await runFlow(main, args, { scenario: ok });
     assert.equal(result.code, 2);
-    assert.match(result.err.at(-1) ?? "", /^Usage: inbots-claude connect/);
+    assert.match(result.err.at(-1) ?? "", /^Usage: main\.mjs connect/);
     assert.equal(callsIn(result.log).length, 0);
   }
 });

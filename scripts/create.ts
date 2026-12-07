@@ -1,11 +1,11 @@
-// inbots-claude create --name <n> --workspace <id> [--description <d>] [--allow-tools]: makes a new agent on
+// main.mjs create --name <n> --workspace <id> [--description <d>] [--allow-tools]: makes a new agent on
 // Inbots and connects this folder to it. The key goes from the CLI's JSON into the settings file, never printed.
 import { cliFailed, prepareFolder, printConnected, save } from "./connect.ts";
 import { parseFlags, type Io } from "./io.ts";
 import { cliVersion, runCli } from "./run-cli.ts";
 import { discardSettings, setAgent } from "./settings-file.ts";
 
-const USAGE = "Usage: inbots-claude create --name <name> --workspace <id> [--description <text>] [--allow-tools]";
+const USAGE = "Usage: main.mjs create --name <name> --workspace <id> [--description <text>] [--allow-tools]";
 
 export async function main(args: string[], io: Io): Promise<number> {
   const flags = parseFlags(

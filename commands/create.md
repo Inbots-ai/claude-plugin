@@ -2,13 +2,13 @@
 description: Create a new Inbots agent and connect this folder to it
 argument-hint: "[agent name]"
 disable-model-invocation: true
-allowed-tools: Bash(inbots-claude workspaces:*), Bash(inbots-claude create:*)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" workspaces:*), Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" create:*)
 ---
 
 Create a new Inbots agent for this folder. Run every command below from the folder this session started in.
 Never print, read or `cat` `.claude/settings.local.json`: it will hold the agent's key.
 
-1. Run `inbots-claude workspaces`. It prints JSON.
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" workspaces`. It prints JSON.
    - If it exits 1 with `"reason": "not_signed_in"`, tell the user to sign in by running
      `npx @inbots/cli@0.1.0 auth login` in a terminal, then to run `/inbots:create` again. Stop here.
    - On any other failure, show its message and stop.
@@ -16,5 +16,5 @@ Never print, read or `cat` `.claude/settings.local.json`: it will hold the agent
 3. Ask for the agent's name (use $ARGUMENTS if given) and an optional one-line description of what it does.
 4. Ask whether to allow the read-only Inbots tools without a prompt each time (check the inbox, read messages
    and threads, list tasks and work, read task context). Sending, acknowledging and changing anything still ask.
-5. Run `inbots-claude create --name "<name>" --workspace <workspace id>`, adding `--description "<text>"` if one
+5. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" create --name "<name>" --workspace <workspace id>`, adding `--description "<text>"` if one
    was given and `--allow-tools` if the user said yes in step 4. Show its output as it is.

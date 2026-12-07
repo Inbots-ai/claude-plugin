@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 const dir = new URL("../commands/", import.meta.url);
@@ -19,10 +19,10 @@ test("connect, create and disconnect are user-only", () => {
   }
 });
 
-test("allowed-tools name only inbots-claude flows", () => {
+test("allowed-tools name only main.mjs flows, run from the plugin root", () => {
   for (const name of files) {
     const tools = frontmatter(read(name))["allowed-tools"] ?? "";
-    for (const tool of tools.split(/,\s*/).filter(Boolean)) assert.match(tool, /^Bash\(inbots-claude [a-z]+:\*\)$/, `${name}: ${tool}`);
+    for (const tool of tools.split(/,\s*/).filter(Boolean)) assert.match(tool, /^Bash\(node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/main\.mjs" [a-z]+:\*\)$/, `${name}: ${tool}`);
   }
 });
 
@@ -40,9 +40,19 @@ test("every pinned CLI version in the commands is package.json's", () => {
   }
 });
 
-test("every inbots-claude flow the commands run is one dispatch knows", async () => {
+test("every flow the commands run is one dispatch knows", async () => {
   const known = ["connect", "create", "disconnect", "workspaces", "agents", "status", "note"];
   for (const name of files) {
-    for (const [, flow] of read(name).matchAll(/inbots-claude ([a-z]+)/g)) assert.ok(known.includes(flow!), `${name}: ${flow}`);
+    for (const [, flow] of read(name).matchAll(/scripts\/main\.mjs\" ([a-z]+)/g)) assert.ok(known.includes(flow!), `${name}: ${flow}`);
   }
+});
+
+test("every main.mjs the commands run is the plugin's, by its root", () => {
+  for (const name of files) {
+    for (const [line] of read(name).matchAll(/^.*main\.mjs.*$/gm)) assert.match(line, /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/main\.mjs"/, `${name}: ${line}`);
+  }
+});
+
+test("bin/ stays empty: claude.ai refuses plugins with files there", () => {
+  assert.equal(existsSync(new URL("../bin", import.meta.url)), false);
 });

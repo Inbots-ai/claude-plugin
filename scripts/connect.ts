@@ -1,4 +1,4 @@
-// inbots-claude connect --agent <id> [--allow-tools]: gives this folder its own Inbots agent. The agent gets a
+// main.mjs connect --agent <id> [--allow-tools]: gives this folder its own Inbots agent. The agent gets a
 // new key, which goes from the CLI's stdout straight into .claude/settings.local.json and is never printed.
 import { AGENT_KEY } from "./env-names.ts";
 import { ensureIgnored, type IgnoreResult } from "./git-exclude.ts";
@@ -15,7 +15,7 @@ import {
   type Settings,
 } from "./settings-file.ts";
 
-const USAGE = "Usage: inbots-claude connect --agent <id> [--allow-tools]";
+const USAGE = "Usage: main.mjs connect --agent <id> [--allow-tools]";
 
 export async function main(args: string[], io: Io): Promise<number> {
   const flags = parseFlags(args, { agent: { type: "string" }, "allow-tools": { type: "boolean" } }, ["agent"], USAGE, io);

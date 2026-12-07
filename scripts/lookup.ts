@@ -1,10 +1,10 @@
-// inbots-claude workspaces | agents --workspace <id>: the two read-only lookups the commands need, through the
+// main.mjs workspaces | agents --workspace <id>: the two read-only lookups the commands need, through the
 // pinned CLI (a global `inbots` on PATH may be another version). Not a passthrough: nothing else is accepted.
 import { cliFailed } from "./connect.ts";
 import { parseFlags, type Io } from "./io.ts";
 import { runCli } from "./run-cli.ts";
 
-const USAGE = "Usage: inbots-claude workspaces | inbots-claude agents --workspace <id>";
+const USAGE = "Usage: main.mjs workspaces | main.mjs agents --workspace <id>";
 
 export async function main(args: string[], io: Io): Promise<number> {
   const [what, ...rest] = args;
