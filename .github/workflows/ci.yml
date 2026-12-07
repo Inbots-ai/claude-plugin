@@ -29,7 +29,8 @@ jobs:
       - run: npm test
       - name: Typecheck (once; tsc doesn't depend on the OS or Node)
         if: matrix.os == 'ubuntu-latest' && matrix.node == 26
-        run: npm run typecheck
+        # TypeScript isn't a devDependency: Claude Code's install would copy it to every user (checked in A1).
+        run: npm run tools && npm run typecheck
       - name: Validate the marketplace and the plugin
         if: matrix.os == 'ubuntu-latest' && matrix.node == 26
         run: npx -y @anthropic-ai/claude-code@2.1.337 plugin validate . --strict

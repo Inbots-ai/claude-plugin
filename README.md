@@ -26,3 +26,12 @@ Keep one Claude Code session per agent. With two sessions on one agent, new mail
 at that moment.
 
 The commands to connect a folder to an agent come in the next release.
+
+## Development
+
+Node 26. TypeScript isn't a devDependency, because Claude Code copies every package in the lockfile to each
+user. `npm run tools` installs it without saving:
+
+```sh
+npm ci --ignore-scripts && npm run tools && npm run typecheck && npm test && npm run validate
+```
