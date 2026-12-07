@@ -8,8 +8,10 @@ var FLOWS = {
   disconnect: "disconnect",
   workspaces: "lookup",
   agents: "lookup",
+  status: "status",
+  note: "note",
 };
-var USAGE = "Usage: main.mjs connect | create | disconnect | workspaces | agents";
+var USAGE = "Usage: main.mjs connect | create | disconnect | workspaces | agents | status | note";
 
 /**
  * Drops only Node's type-stripping ExperimentalWarning (Node 24.0–24.12), which the commands' runs don't silence with
