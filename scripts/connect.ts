@@ -2,8 +2,9 @@
 // new key, which goes from the CLI's stdout straight into .claude/settings.local.json and is never printed.
 import { AGENT_KEY } from "./env-names.ts";
 import { ensureIgnored, type IgnoreResult } from "./git-exclude.ts";
+import { readAgentState } from "./agent-state.ts";
 import { errorCode, parseFlags, type Io } from "./io.ts";
-import { CliMissing, runCli } from "./run-cli.ts";
+import { CliMissing, cliVersion, runCli } from "./run-cli.ts";
 import {
   SettingsUnreadable,
   agentIdIn,
@@ -28,14 +29,15 @@ export async function main(args: string[], io: Io): Promise<number> {
 
   let setup;
   try {
-    setup = await runCli(["agent", "setup", "--agent", agentId, "--new-key"], { cliPath: io.cliPath, cwd: io.cwd, env: io.env });
+    setup = await runCli(["agent", "setup", "--agent", agentId, "--new-key"], { cliPath: io.cliPath, cwd: io.cwd, env: io.env, stderr: "capture" });
   } catch (error) {
     discardSettings(io.cwd);
     return cliFailed(io, error);
   }
   if (setup.code !== 0) {
     discardSettings(io.cwd);
-    // The CLI's stderr already said why, and what happened to the old key.
+    // The CLI's own explanation, including what happened to the old key.
+    printCliError(io, setup.stderr);
     io.err("Nothing changed in this folder.");
     return setup.code;
   }
@@ -48,7 +50,7 @@ export async function main(args: string[], io: Io): Promise<number> {
   }
   if (!save(io, setAgent(prepared.settings, agentId, key, allowTools), "The new key couldn't be saved", "so the agent's old key no longer works. Run /inbots:connect again.")) return 1;
 
-  printConnected(io, `Connected ${io.cwd} to Inbots agent ${agentId}.`, prepared.ignore, allowTools);
+  printConnected(io, `Connected ${io.cwd} to Inbots agent ${agentId}.`, prepared.ignore, allowTools, await listenerLine(io, agentId));
   return 0;
 }
 
@@ -101,6 +103,22 @@ export function save(io: Io, settings: Settings, what: string, consequence: stri
   }
 }
 
+// Whether new mail can reach this machine, in our words. Nothing when the state can't be read: /inbots:status
+// and the next session's note say why.
+export async function listenerLine(io: Io, agentId: string): Promise<string | undefined> {
+  const state = await readAgentState(io, agentId).catch(() => undefined);
+  if (state?.kind !== "ok") return undefined;
+  return state.listener
+    ? "A listener is running on this machine, so new mail can wake this session."
+    : `No listener runs on this machine yet, so mail waits in Inbots. To start one, run in a terminal: npx @inbots/cli@${cliVersion()} listen --url <your public URL>`;
+}
+
+// On failure only: the CLI's stderr says why.
+export function printCliError(io: Io, stderr: string): void {
+  const text = stderr.trim();
+  if (text !== "") io.err(text);
+}
+
 export function cliFailed(io: Io, error: unknown): number {
   if (!(error instanceof CliMissing)) throw error;
   io.err(error.message);
@@ -114,10 +132,11 @@ const IGNORE_LINES: Record<IgnoreResult, string> = {
   "no-git": "git isn't installed, so the file's ignore status wasn't checked.",
 };
 
-export function printConnected(io: Io, first: string, ignore: IgnoreResult, allowTools: boolean): void {
+export function printConnected(io: Io, first: string, ignore: IgnoreResult, allowTools: boolean, listener?: string): void {
   io.out(first);
   io.out(IGNORE_LINES[ignore]);
   if (allowTools) io.out("Allowed the read-only Inbots tools without asking.");
+  if (listener !== undefined) io.out(listener);
   io.out("Restart Claude Code in this folder so the Inbots tools load.");
   io.out("Keep one Claude Code session per agent: with two, new mail wakes only one of them.");
 }
