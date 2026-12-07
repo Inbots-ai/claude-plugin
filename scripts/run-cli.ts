@@ -13,9 +13,11 @@ export function cliVersion(): string {
   return pkg.dependencies["@inbots/cli"];
 }
 
+export const CLI_MISSING = "The plugin's Inbots CLI isn't installed. Reinstall the Inbots plugin.";
+
 export class CliMissing extends Error {
   constructor() {
-    super("The plugin's Inbots CLI isn't installed. Reinstall the Inbots plugin.");
+    super(CLI_MISSING);
     this.name = "CliMissing";
   }
 }

@@ -3,13 +3,13 @@
 // Contract agreed between A2 and B3: B3 owns this file.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { SAFE_NAME } from "./io.ts";
 
-// The CLI's agent-id rule. Anything else would be a path, so it gets no file.
-export const SAFE_NAME = /^[A-Za-z0-9_-]{1,128}$/;
 const MAX_HEADLINE = 200;
 const LINE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z) (.+)\n$/;
 
 export function waiterErrorPath(dataDir: string, agentId: string): string | undefined {
+  // Anything else would be a path, so it gets no file.
   return SAFE_NAME.test(agentId) ? join(dataDir, "waiter-errors", `${agentId}.txt`) : undefined;
 }
 

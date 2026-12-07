@@ -20,8 +20,8 @@ export function defaultIo(): Io {
   };
 }
 
-// The CLI's SAFE_NAME: ids passed on to the CLI or used in paths.
-export const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+// The CLI's agent-id rule: ids passed on to the CLI, printed in commands, or used in paths.
+export const SAFE_NAME = /^[A-Za-z0-9_-]{1,128}$/;
 
 type Options = Record<string, { type: "string" | "boolean" }>;
 
@@ -36,7 +36,7 @@ export function parseFlags<T extends Options>(
   try {
     const values: Record<string, unknown> = parseArgs({ args, options, strict: true, allowPositionals: false }).values;
     const missing = required.filter((name) => typeof values[name] !== "string" || values[name] === "");
-    const badId = ["agent", "workspace"].find((name) => typeof values[name] === "string" && !SAFE_ID.test(values[name] as string));
+    const badId = ["agent", "workspace"].find((name) => typeof values[name] === "string" && !SAFE_NAME.test(values[name] as string));
     if (missing.length === 0 && badId === undefined) return values as never;
     io.err(missing.length > 0 ? `Missing --${missing[0]}.` : `--${badId} must be an Inbots id.`);
   } catch (error) {

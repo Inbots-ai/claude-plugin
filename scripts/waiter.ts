@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { AGENT_ID } from "./env-names.ts";
 import { findOwnerPid, readProcess } from "./owner-pid.ts";
 import { CLI_PATH } from "./run-cli.ts";
-import { clearWaiterError, SAFE_NAME, writeWaiterError } from "./waiter-errors.ts";
+import { SAFE_NAME } from "./io.ts";
+import { clearWaiterError, writeWaiterError } from "./waiter-errors.ts";
 import { acquireLock, claimWaitSlot, readLock, releaseLock, releaseWaitSlot } from "./waiter-lock.ts";
 
 export const DAY_S = 86400; // the hook's timeout

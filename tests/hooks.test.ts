@@ -13,3 +13,9 @@ for (const event of ["SessionStart", "Stop"]) {
     assert.deepEqual(waiters, [{ type: "command", command: WAITER, async: true, asyncRewake: true, timeout: 86400 }]);
   });
 }
+
+test("SessionStart runs the note first: synchronous, 10 seconds", () => {
+  const NOTE = 'node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" note';
+  const first = hooks.hooks.SessionStart?.[0]?.hooks;
+  assert.deepEqual(first, [{ type: "command", command: NOTE, timeout: 10 }]);
+});
