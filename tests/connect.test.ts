@@ -92,10 +92,10 @@ test("a missing CLI → the reinstall line, 1, nothing written", async () => {
   assert.deepEqual(readSettings(result.dir), {});
 });
 
-test("a key set outside the folder → a warning, then it connects", async () => {
+test("a key already in the session env → a warning, then it connects", async () => {
   const result = await runFlow(main, ["--agent", "ag_1"], { scenario: ok, env: { INBOTS_AGENT_KEY: "user-level" } });
   assert.equal(result.code, 0);
-  assert.match(result.out[0] ?? "", /INBOTS_AGENT_KEY is also set outside this folder/);
+  assert.match(result.out[0] ?? "", /^INBOTS_AGENT_KEY is set in this session's environment \(another settings file, or this folder's old key until you restart\); this folder's own key replaces it here\.$/);
   assertNoSecrets(everything(result), "user-level");
 });
 

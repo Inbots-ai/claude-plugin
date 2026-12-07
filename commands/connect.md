@@ -8,6 +8,9 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" workspaces:*),
 Connect this folder to an Inbots agent. Run every command below from the folder this session started in.
 Never print, read or `cat` `.claude/settings.local.json`: it will hold the agent's key.
 
+Ask every question below with the AskUserQuestion tool, in this same turn (steps 3 and 4 in one call), so the
+commands below keep their permission. If that tool isn't available, ask in text.
+
 If an agent id was given ($ARGUMENTS), use it: skip steps 1 and 2 and start at step 3. A wrong id fails in step 5,
 with the CLI's reason.
 

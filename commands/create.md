@@ -7,6 +7,8 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" workspaces:*),
 
 Create a new Inbots agent for this folder. Run every command below from the folder this session started in.
 Never print, read or `cat` `.claude/settings.local.json`: it will hold the agent's key.
+Ask every question below with the AskUserQuestion tool, in this same turn (steps 3 and 4 in one call), so the
+commands below keep their permission. If that tool isn't available, ask in text.
 
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" workspaces`. It prints JSON.
    - If it exits 1 with `"reason": "not_signed_in"`, tell the user to sign in by running
