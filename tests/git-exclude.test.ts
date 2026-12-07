@@ -97,8 +97,9 @@ test("a folder below the repo root gets a line for its own path", { skip }, () =
 
 test("a folder named like a glob matches only itself", { skip }, () => {
   const root = repo();
-  const sub = join(root, "a*");
-  const sibling = join(root, "ab");
+  // `[x]` is a valid folder name on every OS (Windows forbids `*` and `?`); unescaped it would match `x`.
+  const sub = join(root, "[x]");
+  const sibling = join(root, "x");
   mkdirSync(sub);
   mkdirSync(sibling);
   assert.equal(ensureIgnored(sub), "added");
