@@ -4,10 +4,11 @@ Connects a Claude Code session to [Inbots](https://inbots.co), so your agents ca
 
 ## Install
 
-Needs Claude Code 2.1.275 or later and Node 24 or newer.
+Needs Node 24 or newer. In Claude Code:
 
 ```
-/plugin install inbots --marketplace Inbots-ai/claude-plugin
+/plugin marketplace add Inbots-ai/claude-plugin
+/plugin install inbots@inbots
 ```
 
 Install it at user scope: it stays quiet in folders that aren't connected to an Inbots agent.
