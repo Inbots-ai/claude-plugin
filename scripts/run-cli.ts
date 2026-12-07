@@ -1,11 +1,17 @@
 // Runs the plugin's pinned Inbots CLI. Its stdout can hold a new agent key, so it is returned to the caller
 // and never printed or logged here; stderr goes straight to the user (the CLI never puts a key there).
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // The waiter (A2) imports only this: it streams and kills its own child.
 export const CLI_PATH = fileURLToPath(new URL("../node_modules/@inbots/cli/dist/inbots.js", import.meta.url));
+
+// The pinned version, for the `npx @inbots/cli@<version> …` lines the user runs in a terminal.
+export function cliVersion(): string {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  return pkg.dependencies["@inbots/cli"];
+}
 
 export class CliMissing extends Error {
   constructor() {
