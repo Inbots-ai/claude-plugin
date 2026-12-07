@@ -2,10 +2,10 @@
 // last error. The Bash tool has no CLAUDE_PLUGIN_DATA, so status.md passes it as --data-dir (Claude Code substitutes it
 // there); a non-absolute value is ignored.
 import { isAbsolute } from "node:path";
-import { events, readAgentState } from "./agent-state.ts";
+import { BAD_ID, eventCount, readAgentState } from "./agent-state.ts";
 import { AGENT_ID } from "./env-names.ts";
-import { parseFlags, type Io } from "./io.ts";
-import { cliVersion } from "./run-cli.ts";
+import { SAFE_NAME, parseFlags, type Io } from "./io.ts";
+import { CLI_MISSING, cliVersion } from "./run-cli.ts";
 import { readWaiterError } from "./waiter-errors.ts";
 
 const USAGE = "Usage: main.mjs status [--data-dir <path>]";
@@ -18,9 +18,13 @@ export async function main(args: string[], io: Io): Promise<number> {
     io.out("This folder isn't connected to an Inbots agent. Run /inbots:connect or /inbots:create.");
     return 0;
   }
+  if (!SAFE_NAME.test(id)) {
+    io.err(BAD_ID);
+    return 1;
+  }
   const state = await readAgentState(io, id);
   if (state.kind === "cli_missing") {
-    io.err("The plugin's Inbots CLI isn't installed. Reinstall the Inbots plugin.");
+    io.err(CLI_MISSING);
     return 1;
   }
   if (state.kind === "unreadable") {
@@ -34,7 +38,7 @@ export async function main(args: string[], io: Io): Promise<number> {
   else {
     io.out(`Agent:     ${state.name} (${id}), workspace ${state.workspace}`);
     io.out(`Listener:  ${state.listener ? "running" : `not running. Start it in a terminal: npx @inbots/cli@${pin} listen --url <your public URL>`}`);
-    io.out(`Waiting:   ${events(state.waiting)} on this machine`);
+    io.out(`Waiting:   ${eventCount(state.waiting)} on this machine`);
   }
   io.out(`Waiter:    ${waiterLine(dataDir(flags["data-dir"] as string | undefined, io), id)}`);
   return 0;

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cliVersion } from "../scripts/run-cli.ts";
+import { BAD_ID } from "../scripts/agent-state.ts";
+import { CLI_MISSING, cliVersion } from "../scripts/run-cli.ts";
 import { main } from "../scripts/status.ts";
 import { writeWaiterError } from "../scripts/waiter-errors.ts";
 import { running, stopped } from "./support/listen-status.ts";
 import { assertNoSecrets } from "./support/assert-no-secrets.ts";
-import { FAKE_KEY } from "./support/fake-cli.ts";
+import { FAKE_KEY, callsIn } from "./support/fake-cli.ts";
 import { everything, runFlow, tempFolder } from "./support/flow.ts";
 
 const connected = { INBOTS_AGENT_ID: "ag_1", INBOTS_AGENT_KEY: FAKE_KEY };
@@ -57,8 +58,16 @@ test("unreadable and CLI missing → 1", async () => {
   assert.deepEqual(bad.err, ["Couldn't read this machine's Inbots status: Can't read it."]);
   const missing = await runFlow(main, [], { env: connected, cliPath: "/nonexistent/inbots.js" });
   assert.equal(missing.code, 1);
+  assert.deepEqual(missing.err, [CLI_MISSING]);
 });
 
 test("an unknown flag → 2", async () => {
   assert.equal((await runFlow(main, ["--json"], { env: connected })).code, 2);
+});
+
+test("a bad INBOTS_AGENT_ID → the bad-id line, no CLI call, 1", async () => {
+  const result = await runFlow(main, [], { env: { INBOTS_AGENT_ID: "../ag_1" }, scenario: {} });
+  assert.equal(result.code, 1);
+  assert.deepEqual(result.err, [BAD_ID]);
+  assert.equal(callsIn(result.log).length, 0);
 });

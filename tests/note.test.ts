@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { BAD_ID } from "../scripts/agent-state.ts";
 import { GUIDANCE, REINSTALL, main } from "../scripts/note.ts";
 import { cliVersion } from "../scripts/run-cli.ts";
 import { writeWaiterError } from "../scripts/waiter-errors.ts";
 import { running, scout, stopped } from "./support/listen-status.ts";
 import { assertNoSecrets } from "./support/assert-no-secrets.ts";
-import { FAKE_KEY, type ScenarioEntry } from "./support/fake-cli.ts";
+import { FAKE_KEY, callsIn, type ScenarioEntry } from "./support/fake-cli.ts";
 import { everything, runFlow, tempFolder } from "./support/flow.ts";
 
 const connected = { INBOTS_AGENT_ID: "ag_1", INBOTS_AGENT_KEY: FAKE_KEY };
@@ -55,4 +56,11 @@ test("a waiter error adds one line in ok and unreadable cases, not when not set 
   assert.equal((await note(env, running())).at(-1), line);
   assert.equal((await note(env, { code: 3 })).at(-1), line);
   assert.ok(!(await note(env, running([]))).includes(line));
+});
+
+test("a bad INBOTS_AGENT_ID → the one bad-id line, no CLI call, 0", async () => {
+  const result = await runFlow(main, [], { env: { INBOTS_AGENT_ID: "ag_1; rm -rf ~" }, scenario: {} });
+  assert.equal(result.code, 0);
+  assert.deepEqual(result.out, [BAD_ID]);
+  assert.equal(callsIn(result.log).length, 0);
 });

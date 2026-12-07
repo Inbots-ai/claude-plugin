@@ -52,6 +52,9 @@ export async function readAgentState(io: Io, agentId: string): Promise<AgentStat
   };
 }
 
-export function events(n: number): string {
+export const BAD_ID = "Inbots: this folder's INBOTS_AGENT_ID isn't a valid agent id. Run /inbots:disconnect, then /inbots:connect.";
+
+// "1 event" / "3 events".
+export function eventCount(n: number): string {
   return n === 1 ? "1 event" : `${n} events`;
 }
