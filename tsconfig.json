@@ -14,5 +14,5 @@
     "checkJs": true,
     "types": ["node"]
   },
-  "include": ["scripts", "tests"]
+  "include": ["scripts", "tests", "smoke"]
 }

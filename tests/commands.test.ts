@@ -34,9 +34,10 @@ test("no bare `inbots` command and no `!` shortcut, which the VS Code panel lack
   }
 });
 
-test("every pinned CLI version in the commands is package.json's", () => {
-  for (const name of files) {
-    for (const [, version] of read(name).matchAll(/@inbots\/cli@([0-9][^\s`]*)/g)) assert.equal(version, pin, name);
+test("every pinned CLI version in the commands and the README is package.json's", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  for (const [name, text] of [...files.map((name) => [name, read(name)]), ["README.md", readme]]) {
+    for (const [, version] of text!.matchAll(/@inbots\/cli@([0-9][^\s`]*)/g)) assert.equal(version, pin, name);
   }
 });
 
