@@ -1,5 +1,6 @@
 // Runs the plugin's pinned Inbots CLI. Its stdout can hold a new agent key, so it is returned to the caller
-// and never printed or logged here; stderr goes straight to the user (the CLI never puts a key there).
+// and never printed or logged here. stderr goes straight to the user, unless the caller captures it: the CLI's
+// stderr is written for someone running it by hand, which is wrong after a successful connect or create.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -22,11 +23,11 @@ export class CliMissing extends Error {
   }
 }
 
-export type CliResult = { code: number; stdout: string };
+export type CliResult = { code: number; stdout: string; stderr: string };
 
 export function runCli(
   args: string[],
-  opts: { cliPath?: string; cwd?: string; env?: NodeJS.ProcessEnv } = {},
+  opts: { cliPath?: string; cwd?: string; env?: NodeJS.ProcessEnv; stderr?: "inherit" | "capture" } = {},
 ): Promise<CliResult> {
   const cliPath = opts.cliPath ?? CLI_PATH;
   if (!existsSync(cliPath)) return Promise.reject(new CliMissing());
@@ -36,15 +37,17 @@ export function runCli(
     const child = spawn(process.execPath, [cliPath, ...args], {
       cwd: opts.cwd,
       env: opts.env ?? process.env,
-      stdio: ["ignore", "pipe", "inherit"],
+      stdio: ["ignore", "pipe", opts.stderr === "capture" ? "pipe" : "inherit"],
       shell: false,
     });
     const chunks: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+    const errChunks: Buffer[] = [];
+    child.stdout!.on("data", (chunk: Buffer) => chunks.push(chunk));
+    child.stderr?.on("data", (chunk: Buffer) => errChunks.push(chunk));
     child.on("error", reject);
     child.on("close", (code) => {
       // A signal leaves code null: report it as a failure.
-      resolve({ code: code ?? 1, stdout: Buffer.concat(chunks).toString("utf8") });
+      resolve({ code: code ?? 1, stdout: Buffer.concat(chunks).toString("utf8"), stderr: Buffer.concat(errChunks).toString("utf8") });
     });
   });
 }

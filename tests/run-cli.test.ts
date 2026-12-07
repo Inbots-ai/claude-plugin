@@ -46,3 +46,10 @@ test("CLI_PATH points at the pinned CLI's entry, installed by npm ci", () => {
   assert.ok(CLI_PATH.endsWith(["node_modules", "@inbots", "cli", "dist", "inbots.js"].join(sep)));
   assert.ok(existsSync(CLI_PATH), `${CLI_PATH} is missing: run npm ci`);
 });
+
+test("stderr: capture returns the CLI's stderr instead of passing it on", async () => {
+  const { env } = withScenario({ "agent setup": { stderr: "hand-run text\n" } });
+  const result = await runCli(["agent", "setup", "--agent", "ag_1"], { cliPath: FAKE_CLI, env, stderr: "capture" });
+  assert.equal(result.code, 0);
+  assert.equal(result.stderr, "hand-run text\n");
+});
