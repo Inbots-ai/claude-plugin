@@ -5,5 +5,5 @@ import { AGENT_KEY } from "../scripts/env-names.ts";
 
 test(".mcp.json sends the key from the env var the scripts write", () => {
   const mcp = JSON.parse(readFileSync(new URL("../.mcp.json", import.meta.url), "utf8"));
-  assert.equal(mcp.mcpServers.inbots.headers.Authorization, `Bearer \${${AGENT_KEY}}`);
+  assert.equal(mcp.mcpServers.inbots.headers.Authorization, `Bearer \${${AGENT_KEY}:-}`);
 });
