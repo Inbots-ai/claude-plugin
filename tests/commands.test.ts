@@ -65,11 +65,11 @@ test("connect.md uses an agent id from $ARGUMENTS before asking about workspaces
 
 test("connect, create and disconnect ask with AskUserQuestion in the command's own turn, with a text fallback", () => {
   for (const name of ["connect", "create"]) {
-    const text = readFileSync(new URL(`${name}.md`, dir), "utf8");
+    const text = read(`${name}.md`);
     assert.match(text, /AskUserQuestion tool, in this same turn/, name);
     assert.match(text, /If that tool isn't available, ask in text\./, name);
   }
-  const disconnect = readFileSync(new URL("disconnect.md", dir), "utf8");
+  const disconnect = read("disconnect.md");
   assert.match(disconnect, /AskUserQuestion tool in this same turn/);
-  assert.match(readFileSync(new URL("create.md", dir), "utf8"), /"No description"/);
+  assert.match(read("create.md"), /"No description"/);
 });
