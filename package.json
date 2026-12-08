@@ -16,6 +16,6 @@
     "validate": "npx -y @anthropic-ai/claude-code@2.1.337 plugin validate . --strict"
   },
   "dependencies": {
-    "@inbots/cli": "0.1.0"
+    "@inbots/cli": "0.1.1"
   }
 }

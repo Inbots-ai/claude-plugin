@@ -20,7 +20,8 @@ type StatusJson = {
 export async function readAgentState(io: Io, agentId: string): Promise<AgentState> {
   let result;
   try {
-    result = await runCli(["listen", "status", "--json"], { cliPath: io.cliPath, cwd: io.cwd, env: io.env });
+    // Failures come back as JSON on stdout; stderr would only be noise in the note or a command's output.
+    result = await runCli(["listen", "status", "--json"], { cliPath: io.cliPath, cwd: io.cwd, env: io.env, stderr: "capture" });
   } catch (error) {
     if (error instanceof CliMissing) return { kind: "cli_missing" };
     return { kind: "unreadable", why: (error as Error).message };

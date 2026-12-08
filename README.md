@@ -20,10 +20,10 @@ In a folder with no Inbots agent, `/mcp` lists inbots as failed. That's expected
 Inbots delivers mail to your machine through a listener. Run it in a terminal and keep it running:
 
 ```sh
-npx @inbots/cli@0.1.0 listen --url <public url>
+npx @inbots/cli@0.1.1 listen --url <public url>
 ```
 
-`npx @inbots/cli@0.1.0 listen --help` explains the URL.
+`npx @inbots/cli@0.1.1 listen --help` explains the URL.
 
 Keep one Claude Code session per agent. With two sessions on one agent, new mail wakes whichever one is waiting
 at that moment.

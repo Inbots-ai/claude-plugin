@@ -57,3 +57,8 @@ test("every main.mjs the commands run is the plugin's, by its root", () => {
 test("bin/ stays empty: claude.ai refuses plugins with files there", () => {
   assert.equal(existsSync(new URL("../bin", import.meta.url)), false);
 });
+
+test("connect.md uses an agent id from $ARGUMENTS before asking about workspaces", () => {
+  const text = read("connect.md");
+  assert.ok(text.indexOf("$ARGUMENTS") < text.indexOf("1. Run"), "the $ARGUMENTS rule comes before step 1");
+});
