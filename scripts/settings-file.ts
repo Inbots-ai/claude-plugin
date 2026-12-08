@@ -2,12 +2,11 @@
 // Inbots tools in `permissions.allow`. Everything else in the file is the user's and is kept as is.
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { AGENT_ID, AGENT_KEY } from "./env-names.ts";
+import { AGENT_ID, AGENT_KEY, TOOL_PREFIX } from "./env-names.ts";
 
 export const SETTINGS_PATH = join(".claude", "settings.local.json");
 const TMP_SUFFIX = ".inbots-tmp";
 
-const TOOL_PREFIX = "mcp__plugin_inbots_inbots__";
 export const READ_ONLY_TOOLS: readonly string[] = [
   "check_inbox",
   "read_message",
