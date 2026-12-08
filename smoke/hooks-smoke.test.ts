@@ -38,9 +38,9 @@ function setup(withId = true): Setup {
   };
   if (withId) env.INBOTS_AGENT_ID = agentId;
   else delete env.INBOTS_AGENT_ID;
-  const made1 = { home, data, agentId, env };
-  made.push(made1);
-  return made1;
+  const fresh = { home, data, agentId, env };
+  made.push(fresh);
+  return fresh;
 }
 
 function errorFiles(s: Setup): string[] {

@@ -6,6 +6,8 @@ import { main } from "../scripts/connect.ts";
 import { READ_ONLY_TOOLS, SETTINGS_PATH, readSettings } from "../scripts/settings-file.ts";
 import { assertNoSecrets } from "./support/assert-no-secrets.ts";
 import { FAKE_KEY, callsIn } from "./support/fake-cli.ts";
+import { HAND_RUN, running, scout, stopped } from "./support/listen-status.ts";
+import { cliVersion } from "../scripts/run-cli.ts";
 import { everything, runFlow, tempFolder } from "./support/flow.ts";
 
 const ok = { "agent setup": {} };
@@ -70,7 +72,7 @@ test("setup fails: its code comes through, nothing changes, and the old key isn'
     scenario: { "agent setup": { code: 1, stderr: "key_outcome_unknown: Its old key may have stopped working.\n" } },
   });
   assert.equal(result.code, 1);
-  assert.deepEqual(result.err, ["Nothing changed in this folder."]);
+  assert.deepEqual(result.err, ["key_outcome_unknown: Its old key may have stopped working.", "Nothing changed in this folder."]);
   assert.doesNotMatch(result.err.join("\n"), /still works/);
   assert.deepEqual(readSettings(dir), { model: "opus" });
   assert.ok(!existsSync(tmpOf(dir)));
@@ -95,4 +97,33 @@ test("a key set outside the folder → a warning, then it connects", async () =>
   assert.equal(result.code, 0);
   assert.match(result.out[0] ?? "", /INBOTS_AGENT_KEY is also set outside this folder/);
   assertNoSecrets(everything(result), "user-level");
+});
+
+const STRAY_KEY = "agt_0123456789abcdef";
+const asAg1 = (entry: { stdout: { agents: unknown[] } }) => ({ ...entry, stdout: { ...entry.stdout, agents: [{ ...scout, id: "ag_1" }] } });
+
+test("success: none of the CLI's hand-run lines, and the listener line in our words", async () => {
+  const result = await runFlow(main, ["--agent", "ag_1"], {
+    scenario: { "agent setup": { stderr: HAND_RUN + STRAY_KEY + "\n" }, "listen status": asAg1(running()) },
+  });
+  assert.equal(result.code, 0);
+  const all = everything(result).join("\n");
+  for (const line of ["Copy this new key", "inbots listen", "MCP settings", "Set up b4-one"]) assert.ok(!all.includes(line), line);
+  assertNoSecrets(everything(result), STRAY_KEY);
+  assertNoSecrets(everything(result), FAKE_KEY);
+  assert.deepEqual(result.out.slice(2), [
+    "A listener is running on this machine, so new mail can wake this session.",
+    "Restart Claude Code in this folder so the Inbots tools load.",
+    "Keep one Claude Code session per agent: with two, new mail wakes only one of them.",
+  ]);
+});
+
+test("listener stopped → the pinned npx line; unreadable → no listener line, still 0", async () => {
+  const stoppedRun = await runFlow(main, ["--agent", "ag_1"], { scenario: { "agent setup": {}, "listen status": asAg1(stopped()) } });
+  assert.ok(stoppedRun.out.includes(
+    `No listener runs on this machine yet, so mail waits in Inbots. To start one, run in a terminal: npx @inbots/cli@${cliVersion()} listen --url <your public URL>`,
+  ));
+  const unreadable = await runFlow(main, ["--agent", "ag_1"], { scenario: { "agent setup": {}, "listen status": { code: 3 } } });
+  assert.equal(unreadable.code, 0);
+  assert.equal(unreadable.out.length, 4);
 });
