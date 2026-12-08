@@ -23,11 +23,13 @@ test("plugin.json's version is semver", () => {
 
 // The query string is load-bearing: Claude Code hides a plugin MCP server whose URL equals a claude.ai
 // connector's URL, and hides the connector too (F2). Don't drop it.
-test(".mcp.json points at the production MCP server, with its own URL, and sends the folder's agent key", () => {
+// So is the ":-": in a folder with no agent, a bare ${INBOTS_AGENT_KEY} is sent as that literal text, which the server
+// rejects (401, inbots shows as failed). ":-" sends an empty key instead, which the server accepts with no tools.
+test(".mcp.json points at the production MCP server, with its own URL, and sends the folder's agent key or an empty one", () => {
   assert.deepEqual(mcp.mcpServers.inbots, {
     type: "http",
     url: "https://mcp.inbots.co/?client=claude-plugin",
-    headers: { Authorization: "Bearer ${INBOTS_AGENT_KEY}" },
+    headers: { Authorization: "Bearer ${INBOTS_AGENT_KEY:-}" },
   });
 });
 
