@@ -13,7 +13,7 @@ commands below keep their permission. If that tool isn't available, ask in text.
 
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" workspaces`. It prints JSON.
    - If it exits 1 with `"reason": "not_signed_in"`, tell the user to sign in by running
-     `npx @inbots/cli@0.1.0 auth login` in a terminal, then to run `/inbots:create` again. Stop here.
+     `npx @inbots/cli@0.1.1 auth login` in a terminal, then to run `/inbots:create` again. Stop here.
    - On any other failure, show its message and stop.
 2. If there is one workspace, use it. Otherwise ask which one.
 3. Ask for the agent's name and an optional one-line description of what it does. In AskUserQuestion, offer
