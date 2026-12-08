@@ -73,3 +73,9 @@ test("connect, create and disconnect ask with AskUserQuestion in the command's o
   assert.match(disconnect, /AskUserQuestion tool in this same turn/);
   assert.match(read("create.md"), /"No description"/);
 });
+
+test("the sign-in hint in connect and create is terminal only, with no `!` alternative", () => {
+  for (const name of ["connect.md", "create.md"]) {
+    assert.match(read(name), /auth login` in a terminal[\s\S]*?never offer to run it in this session or with a `!` prefix\. Stop here\./, name);
+  }
+});
