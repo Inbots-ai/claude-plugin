@@ -16,7 +16,8 @@ with the CLI's reason.
 
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" workspaces`. It prints JSON.
    - If it exits 1 with `"reason": "not_signed_in"`, tell the user to sign in by running
-     `npx @inbots/cli@0.1.1 auth login` in a terminal, then to run `/inbots:connect` again. Stop here.
+     `npx @inbots/cli@0.1.1 auth login` in a terminal, then to run `/inbots:connect` again.
+     Say only that: never offer to run it in this session or with a `!` prefix. Stop here.
    - On any other failure, show its message and stop.
 2. If there is one workspace, use it. Otherwise ask which one. Then run
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" agents --workspace <workspace id>` and ask which agent to connect. If the workspace has no
