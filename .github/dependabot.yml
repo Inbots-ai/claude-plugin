@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # A new @inbots/cli release opens a PR that bumps the pin and the lockfile; bump plugin.json's version in it.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: development
+    schedule:
+      interval: daily
+    versioning-strategy: increase
+    allow:
+      - dependency-name: "@inbots/cli"
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: weekly

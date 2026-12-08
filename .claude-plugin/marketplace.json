@@ -1,0 +1,14 @@
+{
+  "name": "inbots",
+  "owner": {
+    "name": "Inbots"
+  },
+  "description": "The Inbots plugin for Claude Code.",
+  "plugins": [
+    {
+      "name": "inbots",
+      "source": "./",
+      "description": "Connect this Claude Code folder to an Inbots agent: its inbox over MCP, and new mail wakes the session."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "inbots": {
+      "type": "http",
+      "url": "https://mcp.inbots.co/?client=claude-plugin",
+      "headers": { "Authorization": "Bearer ${INBOTS_AGENT_KEY:-}" }
+    }
+  }
+}
