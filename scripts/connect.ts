@@ -72,7 +72,7 @@ export function prepareFolder(io: Io, allowTools: boolean): { settings: Settings
   }
   const env = settings.env as Record<string, unknown> | undefined;
   if (io.env[AGENT_KEY] && !env?.[AGENT_KEY]) {
-    io.out(`${AGENT_KEY} is also set outside this folder (user settings); this folder's own key will take its place here.`);
+    io.out(`${AGENT_KEY} is set in this session's environment (another settings file, or this folder's old key until you restart); this folder's own key replaces it here.`);
   }
 
   let ignore: IgnoreResult;
