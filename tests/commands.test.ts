@@ -62,3 +62,14 @@ test("connect.md uses an agent id from $ARGUMENTS before asking about workspaces
   const text = read("connect.md");
   assert.ok(text.indexOf("$ARGUMENTS") < text.indexOf("1. Run"), "the $ARGUMENTS rule comes before step 1");
 });
+
+test("connect, create and disconnect ask with AskUserQuestion in the command's own turn, with a text fallback", () => {
+  for (const name of ["connect", "create"]) {
+    const text = read(`${name}.md`);
+    assert.match(text, /AskUserQuestion tool, in this same turn/, name);
+    assert.match(text, /If that tool isn't available, ask in text\./, name);
+  }
+  const disconnect = read("disconnect.md");
+  assert.match(disconnect, /AskUserQuestion tool in this same turn/);
+  assert.match(read("create.md"), /"No description"/);
+});
