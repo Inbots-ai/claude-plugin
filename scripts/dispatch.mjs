@@ -10,8 +10,9 @@ var FLOWS = {
   agents: "lookup",
   status: "status",
   note: "note",
+  "mcp-headers": "mcp-headers",
 };
-var USAGE = "Usage: main.mjs connect | create | disconnect | workspaces | agents | status | note";
+var USAGE = "Usage: main.mjs connect | create | disconnect | workspaces | agents | status | note | mcp-headers";
 
 /**
  * Drops only Node's type-stripping ExperimentalWarning (Node 24.0–24.12), which the commands' runs don't silence with
@@ -34,6 +35,12 @@ export async function run(argv, nodeVersion) {
   if (file === undefined) {
     process.stderr.write(USAGE + "\n");
     return 2;
+  }
+  // The headers helper's stdout is read as JSON by Claude Code: on an old Node it sends no headers, so .mcp.json's
+  // static header applies, and it says nothing.
+  if (flow === "mcp-headers" && !requireNode("Inbots", nodeVersion, function () {})) {
+    process.stdout.write("{}\n");
+    return 0;
   }
   // The note runs on every session start, in every folder: it must never fail the hook.
   if (!requireNode("Inbots", nodeVersion)) return flow === "note" ? 0 : 1;
