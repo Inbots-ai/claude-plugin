@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { main } from "../scripts/mcp-headers.ts";
-import { assertNoSecrets } from "./support/assert-no-secrets.ts";
 import { runFlow, tempFolder } from "./support/flow.ts";
 
 const KEY = "test-key-0123456789";
@@ -45,11 +44,10 @@ test("no usable key → {} so the static header applies, and still exit 0", asyn
   assert.deepEqual(await headers(join(tempFolder(), "missing")), {});
 });
 
-test("main.mjs end to end: one JSON line on stdout, nothing on stderr, no key anywhere else", () => {
+test("main.mjs end to end: one JSON line on stdout, nothing on stderr", () => {
   const dir = folder(JSON.stringify({ env: { INBOTS_AGENT_KEY: KEY } }));
   const result = spawnSync(process.execPath, [MAIN, "mcp-headers", dir], { encoding: "utf8", cwd: tempFolder() });
   assert.equal(result.status, 0);
   assert.equal(result.stderr, "");
   assert.deepEqual(JSON.parse(result.stdout), { Authorization: `Bearer ${KEY}` });
-  assertNoSecrets([result.stderr], KEY);
 });
