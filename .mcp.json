@@ -3,7 +3,8 @@
     "inbots": {
       "type": "http",
       "url": "https://mcp.inbots.co/?client=claude-plugin",
-      "headers": { "Authorization": "Bearer ${INBOTS_AGENT_KEY:-}" }
+      "headers": { "Authorization": "Bearer ${INBOTS_AGENT_KEY:-}" },
+      "headersHelper": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs\" mcp-headers \"${CLAUDE_PROJECT_DIR}\""
     }
   }
 }

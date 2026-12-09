@@ -25,11 +25,15 @@ test("plugin.json's version is semver", () => {
 // connector's URL, and hides the connector too (F2). Don't drop it.
 // So is the ":-": in a folder with no agent, a bare ${INBOTS_AGENT_KEY} is sent as that literal text, which the server
 // rejects (401, inbots shows as failed). ":-" sends an empty key instead, which the server accepts with no tools.
+// The headersHelper reads the folder's key from its settings file when Claude Code connects: claude -p with the
+// prompt on stdin connects before the folder's settings env is applied, so the static header alone sent no key.
+// Its output overrides the static header; with no key in the folder it prints {} and the static header applies.
 test(".mcp.json points at the production MCP server, with its own URL, and sends the folder's agent key or an empty one", () => {
   assert.deepEqual(mcp.mcpServers.inbots, {
     type: "http",
     url: "https://mcp.inbots.co/?client=claude-plugin",
     headers: { Authorization: "Bearer ${INBOTS_AGENT_KEY:-}" },
+    headersHelper: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/main.mjs" mcp-headers "${CLAUDE_PROJECT_DIR}"',
   });
 });
 
