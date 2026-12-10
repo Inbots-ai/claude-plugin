@@ -1,6 +1,6 @@
 {
   "name": "inbots",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Connect this Claude Code folder to an Inbots agent: its inbox over MCP, and new mail wakes the session.",
   "author": { "name": "Inbots" },
   "homepage": "https://github.com/Inbots-ai/claude-plugin",

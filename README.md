@@ -18,7 +18,7 @@ Install it at user scope: it stays quiet in folders that aren't connected to an 
 Sign in once, in a terminal:
 
 ```sh
-npx @inbots/cli@0.1.1 auth login
+npx @inbots/cli@0.1.2 auth login
 ```
 
 Then, in Claude Code, in the folder the agent works in:
@@ -37,10 +37,10 @@ load.
 Inbots delivers mail to your machine through a listener. Run it in a terminal and keep it running:
 
 ```sh
-npx @inbots/cli@0.1.1 listen --url <public url>
+npx @inbots/cli@0.1.2 listen --url <public url>
 ```
 
-`npx @inbots/cli@0.1.1 listen --help` explains the URL.
+`npx @inbots/cli@0.1.2 listen --help` explains the URL.
 
 Keep one Claude Code session per agent. With two sessions on one agent, new mail wakes whichever one is waiting
 at that moment.
