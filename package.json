@@ -1,6 +1,6 @@
 {
   "name": "inbots-claude-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The Inbots plugin for Claude Code",
   "license": "MIT",
@@ -16,6 +16,6 @@
     "validate": "npx -y @anthropic-ai/claude-code@2.1.337 plugin validate . --strict"
   },
   "dependencies": {
-    "@inbots/cli": "0.1.1"
+    "@inbots/cli": "0.1.2"
   }
 }

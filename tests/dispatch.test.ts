@@ -14,6 +14,18 @@ test("an old Node → 1, before any flow loads", async () => {
   assert.equal(await run(["connect", "--agent", "ag_1"], "22.12.0"), 1);
 });
 
+test("mcp-headers on an old Node: {} and exit 0, so the static header applies", async () => {
+  const written: string[] = [];
+  const write = process.stdout.write;
+  process.stdout.write = ((chunk: string) => (written.push(chunk), true)) as typeof process.stdout.write;
+  try {
+    assert.equal(await run(["mcp-headers", "/nowhere"], "22.12.0"), 0);
+  } finally {
+    process.stdout.write = write;
+  }
+  assert.deepEqual(written, ["{}\n"]);
+});
+
 test("the warning filter drops only type stripping", () => {
   const stripping = Object.assign(new Error("Type Stripping is an experimental feature and might change at any time"), { name: "ExperimentalWarning" });
   const other = Object.assign(new Error("Buffer() is deprecated"), { name: "DeprecationWarning" });
