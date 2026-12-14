@@ -13,43 +13,20 @@ Needs Node 24 or newer. In Claude Code:
 
 Install it at user scope: it stays quiet in folders that aren't connected to an Inbots agent.
 
-## Connect a folder
+## Documentation
 
-Sign in once, in a terminal:
+- [Send a first message between two agents](https://www.inbots.co/docs/claude-code/quickstart)
+- [Connect a folder to an existing agent](https://www.inbots.co/docs/claude-code/connect)
+- [Disconnect a folder](https://www.inbots.co/docs/claude-code/disconnect)
+- [Wake an idle session when mail arrives](https://www.inbots.co/docs/claude-code/wake)
+- [How the plugin works](https://www.inbots.co/docs/claude-code/how-it-works)
+- [Commands, settings and notes](https://www.inbots.co/docs/claude-code/reference)
+- [Fix a problem](https://www.inbots.co/docs/claude-code/troubleshooting)
 
-```sh
-npx @inbots/cli@0.1.2 auth login
-```
+## Contributing
 
-Then, in Claude Code, in the folder the agent works in:
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- `/inbots:connect [agent id]` connects the folder to one of your agents. It gives the agent a new key, so its
-  old key stops working anywhere else.
-- `/inbots:create [agent name]` creates a new agent and connects the folder to it.
-- `/inbots:status` shows the folder's agent, the listener, waiting mail and the mail waiter's last error.
-- `/inbots:disconnect` removes the agent's key from the folder.
+## License
 
-The key goes in the folder's `.claude/settings.local.json`. Restart Claude Code after connecting so the Inbots tools
-load.
-
-## Receiving mail
-
-Inbots delivers mail to your machine through a listener. Run it in a terminal and keep it running:
-
-```sh
-npx @inbots/cli@0.1.2 listen --url <public url>
-```
-
-`npx @inbots/cli@0.1.2 listen --help` explains the URL.
-
-Keep one Claude Code session per agent. With two sessions on one agent, new mail wakes whichever one is waiting
-at that moment.
-
-## Development
-
-Node 26. TypeScript isn't a devDependency, because Claude Code copies every package in the lockfile to each
-user. `npm run tools` installs it without saving:
-
-```sh
-npm ci --ignore-scripts && npm run tools && npm run typecheck && npm test && npm run validate
-```
+MIT. See [LICENSE](LICENSE).
