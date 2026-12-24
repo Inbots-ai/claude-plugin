@@ -1,7 +1,10 @@
-// The mail waiter. Claude Code runs it as an async asyncRewake hook on SessionStart and Stop. It waits for this
-// agent's next Inbots event with `inbots agent events --wait`, then exits 2 with a counts-only note, which wakes
+// The mail waiter. Claude Code runs it as an async asyncRewake hook on SessionStart, UserPromptSubmit and Stop. It waits
+// for this agent's next Inbots event with `inbots agent events --wait`, then exits 2 with a counts-only note, which wakes
 // the session. An error never wakes the session: it goes to the last-error file, and the waiter tries again until
 // waiting works. If it exited instead, an idle session would miss all later mail: only a turn starts a new waiter.
+// Keep both turn hooks. UserPromptSubmit starts a waiter as a turn begins, because Stop doesn't run after a turn that is
+// interrupted or fails. It also runs for a turn that a ring started, but Claude Code's docs don't promise that. Stop
+// covers that changing, and a ring during a turn, which leaves no waiter until the turn ends.
 // It never reads stdin, and nothing it writes holds a key or a message body.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
