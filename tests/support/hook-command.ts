@@ -10,7 +10,7 @@ export const GIT_BASH = "C:\\Program Files\\Git\\bin\\bash.exe";
 type Hooks = { hooks: Record<string, { hooks: { command: string }[] }[]> };
 const hooks: Hooks = JSON.parse(readFileSync(new URL("../../hooks/hooks.json", import.meta.url), "utf8"));
 
-export function hookCommands(event: "SessionStart" | "Stop"): string[] {
+export function hookCommands(event: "SessionStart" | "UserPromptSubmit" | "Stop"): string[] {
   return (hooks.hooks[event] ?? []).flatMap((group) => group.hooks.map((hook) => hook.command));
 }
 

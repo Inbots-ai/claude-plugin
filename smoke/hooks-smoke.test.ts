@@ -18,7 +18,7 @@ import { findPids } from "../tests/support/process-tree.ts";
 const PIN: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).dependencies["@inbots/cli"];
 const MAIL_NOTE = "Inbots: new mail — 1 task update. Call mcp__plugin_inbots_inbots__check_inbox and mcp__plugin_inbots_inbots__list_task.\n";
 const waiter = hookCommands("Stop").find((command) => command.includes(WAITER_SCRIPT))!;
-const others = [...hookCommands("SessionStart"), ...hookCommands("Stop")].filter((command) => !command.includes(WAITER_SCRIPT));
+const others = [...hookCommands("SessionStart"), ...hookCommands("UserPromptSubmit"), ...hookCommands("Stop")].filter((command) => !command.includes(WAITER_SCRIPT));
 
 type Setup = { home: string; data: string; agentId: string; env: NodeJS.ProcessEnv };
 const made: Setup[] = [];
