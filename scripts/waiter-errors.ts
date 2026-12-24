@@ -25,17 +25,27 @@ export function readWaiterError(dataDir: string, agentId: string): { at: string;
   }
 }
 
+// Writing and clearing never throw either: a full disk must not stop the waiter, or lose the mail it is about to ring for.
 export function writeWaiterError(dataDir: string, agentId: string, headline: string, now: Date = new Date()): void {
   const path = waiterErrorPath(dataDir, agentId);
   if (path === undefined) return;
   const flat = headline.replace(/\s+/g, " ").trim().slice(0, MAX_HEADLINE) || "unknown error";
-  mkdirSync(join(dataDir, "waiter-errors"), { recursive: true });
-  const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, `${now.toISOString()} ${flat}\n`);
-  renameSync(tmp, path);
+  try {
+    mkdirSync(join(dataDir, "waiter-errors"), { recursive: true });
+    const tmp = `${path}.${process.pid}.tmp`;
+    writeFileSync(tmp, `${now.toISOString()} ${flat}\n`);
+    renameSync(tmp, path);
+  } catch {
+    // Nowhere left to report it.
+  }
 }
 
 export function clearWaiterError(dataDir: string, agentId: string): void {
   const path = waiterErrorPath(dataDir, agentId);
-  if (path !== undefined) rmSync(path, { force: true });
+  if (path === undefined) return;
+  try {
+    rmSync(path, { force: true });
+  } catch {
+    // The old error stays until the next clear.
+  }
 }

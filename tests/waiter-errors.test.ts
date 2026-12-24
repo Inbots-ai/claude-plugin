@@ -47,3 +47,11 @@ test("clear is safe when there's nothing to clear", () => {
   clearWaiterError(d, "a1");
   assert.equal(readWaiterError(d, "a1"), undefined);
 });
+
+test("write and clear never throw when the folder can't be used", () => {
+  const d = dataDir();
+  writeFileSync(join(d, "waiter-errors"), "a file where the folder should be"); // works for root and on Windows too
+  writeWaiterError(d, "a1", "boom", AT);
+  clearWaiterError(d, "a1");
+  assert.equal(readWaiterError(d, "a1"), undefined);
+});

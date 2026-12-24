@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { readWaiterError } from "../scripts/waiter-errors.ts";
 import { acquireLock, readLock } from "../scripts/waiter-lock.ts";
-import { DAY_S, errorCause, MARGIN_S, mailNote, REARM_NOTE, run, type WaitResult, type WaiterDeps } from "../scripts/waiter.ts";
+import { DAY_S, errorCause, MARGIN_S, mailNote, OWNER_CHECK_MS, REARM_NOTE, REMOVED_NOTE, RETRY_MS, run, type WaitResult, type WaiterDeps } from "../scripts/waiter.ts";
 import { assertNoSecrets } from "./support/assert-no-secrets.ts";
 import { FAKE_KEY } from "./support/fake-cli.ts";
 
@@ -17,6 +17,9 @@ const task = JSON.stringify({ event: "task.updated", data: { taskId: "t1" } });
 
 type Options = {
   result?: WaitResult | Error;
+  /** One per spawn, in order; the last one repeats. "hold" waits for h.finish. Instead of result and hold. */
+  results?: (WaitResult | Error | "hold")[];
+  missing?: "cli" | "node";
   alive?: (pid: number, sleeps: number) => boolean;
   env?: NodeJS.ProcessEnv;
   cliPath?: string | undefined;
@@ -34,6 +37,7 @@ type Harness = {
   code: number;
   stderr: string;
   spawned: string[][];
+  spawnedAfterSleeps: number[];
   killed: number;
   findOwnerCalls: number;
   sleeps: number[];
@@ -45,7 +49,7 @@ async function waiter(opts: Options = {}, dataDir = mkdtempSync(join(tmpdir(), "
   let now = 1_000_000;
   let finish: (result: WaitResult) => void = () => {};
   let stop: () => void = () => {};
-  const h: Harness = { dataDir, locks: join(dataDir, "locks"), code: -1, stderr: "", spawned: [], killed: 0, findOwnerCalls: 0, sleeps: [], finish: (r) => finish(r), stop: () => stop() };
+  const h: Harness = { dataDir, locks: join(dataDir, "locks"), code: -1, stderr: "", spawned: [], spawnedAfterSleeps: [], killed: 0, findOwnerCalls: 0, sleeps: [], finish: (r) => finish(r), stop: () => stop() };
   const alive = opts.alive ?? (() => true);
   const deps: WaiterDeps = {
     env: opts.env ?? { INBOTS_AGENT_ID: AGENT, INBOTS_AGENT_KEY: FAKE_KEY, CLAUDE_PLUGIN_DATA: dataDir },
@@ -59,14 +63,17 @@ async function waiter(opts: Options = {}, dataDir = mkdtempSync(join(tmpdir(), "
     cliPath: "cliPath" in opts ? opts.cliPath : "/fake/inbots.js",
     spawnWait: (_cli, args) => {
       h.spawned.push(args);
-      const result = opts.result ?? { code: 0, stdout: "", stderr: "" };
+      h.spawnedAfterSleeps.push(h.sleeps.length);
+      const queued = opts.results?.[Math.min(h.spawned.length, opts.results.length) - 1];
+      const result = queued ?? opts.result ?? { code: 0, stdout: "", stderr: "" };
       const done = new Promise<WaitResult>((resolve, reject) => {
         finish = resolve;
         if (result instanceof Error) reject(result);
-        else if (!opts.hold) resolve(result);
+        else if (result !== "hold" && !opts.hold) resolve(result);
       });
       return { done, kill: () => { h.killed++; finish({ code: 143, stdout: "", stderr: "" }); } };
     },
+    missing: () => opts.missing,
     onStop: (fn) => void (stop = fn),
     sleep: async (ms) => {
       h.sleeps.push(ms);
@@ -136,24 +143,88 @@ test("deadline with no mail: the re-arm note, exit 2", async () => {
   assert.equal(REARM_NOTE, "Inbots: no new mail; waiting again.\n");
 });
 
-test("the CLI fails: its first stderr line goes to the error file, exit 0, nothing on stderr", async () => {
-  const h = await waiter({ result: { code: 1, stdout: "", stderr: "\nInbots refused the key (401).\nTo try again…\n" } });
-  assert.deepEqual({ code: h.code, stderr: h.stderr }, { code: 0, stderr: "" });
-  assert.equal(errorFile(h)?.headline, "Inbots refused the key (401).");
+const MAIL: WaitResult = { code: 0, stdout: `${msg}\n`, stderr: "" };
+const FAILED: WaitResult = { code: 1, stdout: "", stderr: "\nThis agent isn't set up on this machine.\nTo set it up…\n" };
+const ONE_MESSAGE = mailNote([msg], undefined);
+const PAUSE = RETRY_MS / OWNER_CHECK_MS;
+
+test("the CLI fails, then has mail: it tries again after 30 s and rings, with nothing said about the failure", async () => {
+  let duringPause: string | undefined;
+  const h = await waiter({ results: [FAILED, MAIL], onSleep: (n, h) => n === 3 && (duringPause = errorFile(h)?.headline) });
+  assert.deepEqual({ code: h.code, stderr: h.stderr, spawned: h.spawned.length }, { code: 2, stderr: ONE_MESSAGE, spawned: 2 });
+  assert.equal(h.spawnedAfterSleeps[1], 1 + PAUSE); // the first wait's owner check, then the pause
+  assert.equal(duringPause, "This agent isn't set up on this machine.");
+  assert.equal(errorFile(h), undefined);
   assert.deepEqual(lockFiles(h), []);
 });
 
-test("the CLI fails silently: the exit code is the headline", async () => {
-  const h = await waiter({ result: { code: 3, stdout: "", stderr: "" } });
+test("the CLI fails all day: silent until the day is over, then one re-arm note, and the error stays", async () => {
+  const h = await waiter({ results: [{ code: 3, stdout: "", stderr: "" }] });
+  assert.deepEqual({ code: h.code, stderr: h.stderr }, { code: 2, stderr: REARM_NOTE });
+  assert.ok(h.spawned.length > 1000 && h.spawned.length <= (DAY_S * 1000) / RETRY_MS, `${h.spawned.length} tries`);
   assert.equal(errorFile(h)?.headline, "inbots agent events exited with code 3");
 });
 
-test("the spawn fails: the error file, exit 0", async () => {
-  const error = Object.assign(new Error("spawn node ENOENT"), { code: "ENOENT", syscall: "spawn node", path: "node" });
-  const h = await waiter({ result: error });
-  assert.deepEqual({ code: h.code, stderr: h.stderr }, { code: 0, stderr: "" });
-  assert.equal(errorFile(h)?.headline, "couldn't start node (ENOENT)");
-  assert.deepEqual(lockFiles(h), []);
+test("the spawn fails, then works: the error file, then the ring", async () => {
+  let duringPause: string | undefined;
+  const error = Object.assign(new Error("spawn node EAGAIN"), { code: "EAGAIN", syscall: "spawn node", path: "node" });
+  const h = await waiter({ results: [error, MAIL], onSleep: (n, h) => n === 3 && (duringPause = errorFile(h)?.headline) });
+  assert.deepEqual({ code: h.code, stderr: h.stderr }, { code: 2, stderr: ONE_MESSAGE });
+  assert.equal(duringPause, "couldn't start node (EAGAIN)");
+});
+
+test("the CLI fails after it took events: they still ring, with the error as the warning", async () => {
+  const h = await waiter({ results: [{ code: 1, stdout: `${msg}\n${task}\n`, stderr: "inbots: EACCES\n" }] });
+  assert.deepEqual({ code: h.code, stderr: h.stderr }, { code: 2, stderr: mailNote([msg, task], "inbots: EACCES") });
+  assert.equal(errorFile(h)?.headline, "inbots: EACCES");
+  assertNoSecrets(allText(h), FAKE_KEY);
+  assertNoSecrets(allText(h), "secret plans");
+});
+
+test("stopped after the CLI took events: they still ring", async () => {
+  const h = await waiter({ results: ["hold"], onSleep: (n, h) => {
+    if (n !== 1) return;
+    h.finish(MAIL);
+    h.stop();
+  } });
+  assert.deepEqual({ code: h.code, stderr: h.stderr }, { code: 2, stderr: ONE_MESSAGE });
+});
+
+test("a retry that is still waiting after 5 s clears the error", async () => {
+  let cleared: boolean | undefined;
+  const h = await waiter({ results: [FAILED, "hold"], onSleep: (n, h) => {
+    if (n !== 1 + PAUSE + 2) return; // the second wait's second owner check: the first one has run
+    cleared = errorFile(h) === undefined;
+    h.finish(MAIL);
+  } });
+  assert.equal(cleared, true);
+  assert.equal(h.code, 2);
+});
+
+for (const [name, opts] of [
+  ["stopped", { onSleep: (n: number, h: Harness) => n === 3 && h.stop() }],
+  ["the owner dies", { alive: (pid: number, sleeps: number) => pid !== OWNER || sleeps < 3 }],
+] as [string, Options][]) {
+  test(`${name} during the pause: exit 0 at the next 5 s check, no other try, the lock released`, async () => {
+    const h = await waiter({ results: [FAILED], ...opts });
+    assert.deepEqual({ code: h.code, stderr: h.stderr, spawned: h.spawned.length, sleeps: h.sleeps.length }, { code: 0, stderr: "", spawned: 1, sleeps: 3 });
+    assert.deepEqual(lockFiles(h), []);
+  });
+}
+
+for (const [missing, note] of [["cli", REMOVED_NOTE], ["node", REARM_NOTE]] as const) {
+  test(`the CLI fails and the ${missing}'s file is gone: no other try, one note, the error stays`, async () => {
+    const h = await waiter({ results: [FAILED], missing });
+    assert.deepEqual({ code: h.code, stderr: h.stderr, spawned: h.spawned.length }, { code: 2, stderr: note, spawned: 1 });
+    assert.equal(errorFile(h)?.headline, "This agent isn't set up on this machine.");
+    assert.deepEqual(lockFiles(h), []);
+  });
+}
+
+test("the lock is held during the pause, so another turn's waiter can't pile up", async () => {
+  let held: number | undefined;
+  await waiter({ results: [FAILED, MAIL], onSleep: (n, h) => n === 3 && (held = readLock(h.locks, AGENT)?.pid) });
+  assert.equal(held, ME);
 });
 
 test("the owner dies mid-wait: the child is killed, the lock released, exit 0, no error", async () => {

@@ -1,6 +1,7 @@
 // The mail waiter. Claude Code runs it as an async asyncRewake hook on SessionStart and Stop. It waits for this
 // agent's next Inbots event with `inbots agent events --wait`, then exits 2 with a counts-only note, which wakes
-// the session. Errors never wake the session: they go to the last-error file and the waiter exits 0.
+// the session. An error never wakes the session: it goes to the last-error file, and the waiter tries again until
+// waiting works. If it exited instead, an idle session would miss all later mail: only a turn starts a new waiter.
 // It never reads stdin, and nothing it writes holds a key or a message body.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -16,10 +17,13 @@ export const DAY_S = 86400; // the hook's timeout
 export const MARGIN_S = 60;
 export const OWNER_CHECK_MS = 5000;
 export const LOCK_RETRY_MS = 5000;
+export const RETRY_MS = 30000; // after the CLI fails; a failed try costs about 0.2 s of CPU
 export const SAME_PROCESS_RECHECK_MS = 1000;
 export const SAME_PROCESS_WINDOW_MS = 10000;
 
 export const REARM_NOTE = "Inbots: no new mail; waiting again.\n";
+// Nothing can wake the session after this: its hooks still point at the removed folder until a restart.
+export const REMOVED_NOTE = "Inbots: the plugin's files were removed, so new mail can't wake this session. Tell the user to restart Claude Code in this folder.\n";
 
 export type WaitResult = { code: number; stdout: string; stderr: string };
 export type WaitChild = { done: Promise<WaitResult>; kill: () => void };
@@ -32,6 +36,7 @@ export type WaiterDeps = {
   isAlive: (pid: number) => boolean;
   cliPath: string | undefined; // undefined: the CLI isn't installed (the session-start note reports it)
   spawnWait: (cliPath: string, args: string[]) => WaitChild; // rejects `done` if it can't start
+  missing: () => "cli" | "node" | undefined; // a file this waiter was started from that is gone, so a retry can't work
   onStop: (stop: () => void) => void;
   sleep: (ms: number) => Promise<void>;
   now: () => number;
@@ -94,43 +99,65 @@ export async function run(d: WaiterDeps): Promise<number> {
       holdsSlot = false;
     }
 
-    const remaining = Math.max(1, Math.floor((deadline - d.now()) / 1000));
-    const waiting = d.spawnWait(d.cliPath, ["agent", "events", "--agent", agentId, "--wait", String(remaining), "--while-pid", String(d.pid)]);
-    child = waiting;
-    if (stopped) waiting.kill();
+    for (;;) {
+      const remaining = Math.max(1, Math.floor((deadline - d.now()) / 1000));
+      const waiting = d.spawnWait(d.cliPath, ["agent", "events", "--agent", agentId, "--wait", String(remaining), "--while-pid", String(d.pid)]);
+      child = waiting;
+      if (stopped) waiting.kill();
 
-    let finished = false;
-    let ownerGone = false;
-    const watchOwner = async () => {
-      while (!finished) {
-        await d.sleep(OWNER_CHECK_MS);
-        if (!finished && !d.isAlive(ownerPid)) {
-          ownerGone = true;
-          waiting.kill();
-          return;
+      let finished = false;
+      let ownerGone = false;
+      const watchOwner = async () => {
+        while (!finished) {
+          await d.sleep(OWNER_CHECK_MS);
+          if (finished) return;
+          if (!d.isAlive(ownerPid)) {
+            ownerGone = true;
+            waiting.kill();
+            return;
+          }
+          clearWaiterError(dataDir, agentId); // still waiting after 5 s: it works again
         }
-      }
-    };
-    void watchOwner();
-    const result = await waiting.done.finally(() => {
-      finished = true;
-    });
+      };
+      void watchOwner();
+      const result = await waiting.done
+        .catch((error: unknown): WaitResult => ({ code: 1, stdout: "", stderr: errorCause(error) }))
+        .finally(() => {
+          finished = true;
+        });
 
-    if (stopped || ownerGone) return 0;
-    if (result.code !== 0) {
-      writeWaiterError(dataDir, agentId, firstLine(result.stderr) ?? `inbots agent events exited with code ${result.code}`);
-      return 0;
+      // Lines first, whatever the exit code and even when stopped: the CLI has already taken these events, so
+      // nothing else will ring for them.
+      const lines = result.stdout.split("\n").filter((line) => line.trim() !== "");
+      if (lines.length === 0 && (stopped || ownerGone)) return 0;
+      const failed = result.code !== 0;
+      if (failed) writeWaiterError(dataDir, agentId, firstLine(result.stderr) ?? `inbots agent events exited with code ${result.code}`);
+      else clearWaiterError(dataDir, agentId);
+      if (lines.length > 0) {
+        d.writeErr(mailNote(lines, firstLine(result.stderr)));
+        return 2;
+      }
+      const missing = failed ? d.missing() : undefined;
+      if (missing === "cli") {
+        d.writeErr(REMOVED_NOTE);
+        return 2;
+      }
+      // Node gone (an upgrade): the turn this note starts ends with a new waiter, on the Node that is now on PATH.
+      if (!failed || missing === "node") {
+        d.writeErr(REARM_NOTE);
+        return 2;
+      }
+      for (let waited = 0; waited < RETRY_MS; waited += OWNER_CHECK_MS) {
+        await d.sleep(OWNER_CHECK_MS);
+        if (stopped || !d.isAlive(ownerPid)) return 0;
+      }
+      if (d.now() >= deadline) {
+        d.writeErr(REARM_NOTE);
+        return 2;
+      }
     }
-    clearWaiterError(dataDir, agentId);
-    const lines = result.stdout.split("\n").filter((line) => line.trim() !== "");
-    d.writeErr(lines.length > 0 ? mailNote(lines, firstLine(result.stderr)) : REARM_NOTE);
-    return 2;
   } catch (error) {
-    try {
-      writeWaiterError(dataDir, agentId, errorCause(error));
-    } catch {
-      // Nowhere left to report it, and an error must never wake the session.
-    }
+    writeWaiterError(dataDir, agentId, errorCause(error)); // before the lock was held: the next turn's waiter tries again
     return 0;
   } finally {
     if (holdsSlot) releaseWaitSlot(locks, agentId, ownerPid, d.pid);
@@ -206,6 +233,7 @@ export async function main(): Promise<void> {
     isAlive,
     cliPath: existsSync(CLI_PATH) ? CLI_PATH : undefined,
     spawnWait,
+    missing: () => (!existsSync(CLI_PATH) ? "cli" : !existsSync(process.execPath) ? "node" : undefined),
     onStop: (stop) => {
       process.on("SIGTERM", stop);
       process.on("SIGINT", stop);
